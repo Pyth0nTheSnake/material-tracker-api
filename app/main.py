@@ -1,8 +1,43 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-app = FastAPI(title="Material Tracker API", version="0.1.0")
+from app import models, schemas
+from app.database import Base, engine, get_db
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Material Tracker API", version="0.2.0")
 
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post(
+    "/materials",
+    response_model=schemas.MaterialResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_material(
+    payload: schemas.MaterialCreate,
+    db: Session = Depends(get_db),
+) -> models.Material:
+    material = models.Material(**payload.model_dump())
+    db.add(material)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Material with sku '{payload.sku}' already exists.",
+        )
+    db.refresh(material)
+    return material
+
+
+@app.get("/materials", response_model=list[schemas.MaterialResponse])
+def list_materials(db: Session = Depends(get_db)) -> list[models.Material]:
+    return db.query(models.Material).all()
