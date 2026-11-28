@@ -55,3 +55,21 @@ def get_material(
             detail=f"Material with id {material_id} not found.",
         )
     return material
+
+
+@app.delete(
+    "/materials/{material_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_material(
+    material_id: int,
+    db: Session = Depends(get_db),
+) -> None:
+    material = db.query(models.Material).filter(models.Material.id == material_id).first()
+    if material is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Material with id {material_id} not found.",
+        )
+    db.delete(material)
+    db.commit()
