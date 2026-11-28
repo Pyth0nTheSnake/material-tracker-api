@@ -41,3 +41,17 @@ def create_material(
 @app.get("/materials", response_model=list[schemas.MaterialResponse])
 def list_materials(db: Session = Depends(get_db)) -> list[models.Material]:
     return db.query(models.Material).all()
+
+
+@app.get("/materials/{material_id}", response_model=schemas.MaterialResponse)
+def get_material(
+    material_id: int,
+    db: Session = Depends(get_db),
+) -> models.Material:
+    material = db.query(models.Material).filter(models.Material.id == material_id).first()
+    if material is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Material with id {material_id} not found.",
+        )
+    return material
