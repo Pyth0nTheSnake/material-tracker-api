@@ -73,3 +73,67 @@ def delete_material(
         )
     db.delete(material)
     db.commit()
+
+
+@app.patch("/materials/{material_id}", response_model=schemas.MaterialResponse)
+def update_material(
+    material_id: int,
+    payload: schemas.MaterialUpdate,
+    db: Session = Depends(get_db),
+) -> models.Material:
+    material = db.query(models.Material).filter(models.Material.id == material_id).first()
+    if material is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Material with id {material_id} not found.",
+        )
+
+    updates = payload.model_dump(exclude_unset=True)
+
+    if "sku" in updates and updates["sku"] != material.sku:
+        existing_sku = (
+            db.query(models.Material)
+            .filter(
+                models.Material.sku == updates["sku"],
+                models.Material.id != material_id,
+            )
+            .first()
+        )
+        if existing_sku is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Material with sku '{updates['sku']}' already exists.",
+            )
+
+    for field, value in updates.items():
+        setattr(material, field, value)
+
+    db.commit()
+    db.refresh(material)
+    return material
+
+
+@app.post("/materials/{material_id}/adjust", response_model=schemas.MaterialResponse)
+def adjust_material_stock(
+    material_id: int,
+    payload: schemas.StockAdjustment,
+    db: Session = Depends(get_db),
+) -> models.Material:
+    material = db.query(models.Material).filter(models.Material.id == material_id).first()
+    if material is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Material with id {material_id} not found.",
+        )
+
+    new_quantity = material.quantity + payload.delta
+    if new_quantity < 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Insufficient stock. Current: {material.quantity}, requested delta: {payload.delta}.",
+        )
+
+    material.quantity = new_quantity
+    db.commit()
+    db.refresh(material)
+    return material
