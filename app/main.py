@@ -7,7 +7,7 @@ from app.database import Base, engine, get_db
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Material Tracker API", version="0.2.0")
+app = FastAPI(title="Material Tracker API", version="0.3.0")
 
 
 @app.get("/health")
@@ -57,9 +57,38 @@ def list_materials(
         query = query.filter(models.Material.location.ilike(f"%{location.strip()}%"))
 
     if low_stock:
-        query = query.filter(models.Material.quantity <= 0)
+        query = query.filter(models.Material.quantity <= models.Material.min_quantity)
 
     return query.order_by(models.Material.id.asc()).all()
+
+
+@app.get("/materials/low-stock", response_model=list[schemas.MaterialResponse])
+def list_low_stock_materials(
+    location: str | None = None,
+    db: Session = Depends(get_db),
+) -> list[models.Material]:
+    query = db.query(models.Material).filter(
+        models.Material.quantity <= models.Material.min_quantity
+    )
+
+    if location:
+        query = query.filter(models.Material.location.ilike(f"%{location.strip()}%"))
+
+    return query.order_by(models.Material.id.asc()).all()
+
+
+@app.get("/materials/{material_id}", response_model=schemas.MaterialResponse)
+def get_material(
+    material_id: int,
+    db: Session = Depends(get_db),
+) -> models.Material:
+    material = db.query(models.Material).filter(models.Material.id == material_id).first()
+    if material is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Material with id {material_id} not found.",
+        )
+    return material
 
 
 @app.delete(
