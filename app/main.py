@@ -39,22 +39,27 @@ def create_material(
 
 
 @app.get("/materials", response_model=list[schemas.MaterialResponse])
-def list_materials(db: Session = Depends(get_db)) -> list[models.Material]:
-    return db.query(models.Material).all()
-
-
-@app.get("/materials/{material_id}", response_model=schemas.MaterialResponse)
-def get_material(
-    material_id: int,
+def list_materials(
+    q: str | None = None,
+    location: str | None = None,
+    low_stock: bool = False,
     db: Session = Depends(get_db),
-) -> models.Material:
-    material = db.query(models.Material).filter(models.Material.id == material_id).first()
-    if material is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Material with id {material_id} not found.",
+) -> list[models.Material]:
+    query = db.query(models.Material)
+
+    if q:
+        pattern = f"%{q.strip()}%"
+        query = query.filter(
+            (models.Material.sku.ilike(pattern)) | (models.Material.name.ilike(pattern))
         )
-    return material
+
+    if location:
+        query = query.filter(models.Material.location.ilike(f"%{location.strip()}%"))
+
+    if low_stock:
+        query = query.filter(models.Material.quantity <= 0)
+
+    return query.order_by(models.Material.id.asc()).all()
 
 
 @app.delete(
