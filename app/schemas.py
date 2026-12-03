@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -25,6 +26,17 @@ class MaterialUpdate(BaseModel):
 
 class StockAdjustment(BaseModel):
     delta: float = Field(..., ne=0)
+    reason: str | None = Field(default=None, max_length=200)
+
+
+class StockMovementResponse(BaseModel):
+    id: int
+    material_id: int
+    delta: float
+    quantity_after: float
+    reason: str | None
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MaterialResponse(MaterialBase):
