@@ -1,6 +1,14 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from app.database import Base
+
+
+class Site(Base):
+    __tablename__ = "sites"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, nullable=False)
+    code = Column(String, unique=True, nullable=False)
 
 
 class Material(Base):
@@ -15,11 +23,23 @@ class Material(Base):
     location = Column(String, nullable=True)
 
 
+class SiteStock(Base):
+    __tablename__ = "site_stocks"
+    __table_args__ = (UniqueConstraint("site_id", "material_id", name="uq_site_material"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    site_id = Column(Integer, ForeignKey("sites.id", ondelete="CASCADE"), nullable=False, index=True)
+    material_id = Column(Integer, ForeignKey("materials.id", ondelete="CASCADE"), nullable=False, index=True)
+    quantity = Column(Float, nullable=False, default=0.0)
+    reserved = Column(Float, nullable=False, default=0.0)
+
+
 class StockMovement(Base):
     __tablename__ = "stock_movements"
 
     id = Column(Integer, primary_key=True, index=True)
     material_id = Column(Integer, ForeignKey("materials.id", ondelete="CASCADE"), nullable=False, index=True)
+    site_id = Column(Integer, ForeignKey("sites.id", ondelete="SET NULL"), nullable=True, index=True)
     delta = Column(Float, nullable=False)
     quantity_after = Column(Float, nullable=False)
     reason = Column(String, nullable=True)
