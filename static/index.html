@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Material Tracker — Dashboard</title>
+  <title>Material Tracker — Admin & Site Dashboard</title>
   <style>
     :root {
       --bg: #0f131a;
@@ -27,6 +27,23 @@
       color: var(--text);
       padding: 20px;
     }
+    .hidden { display: none !important; }
+    .login-wrap {
+      min-height: 85vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .login-card h1 { font-size: 1.25rem; margin-bottom: 6px; }
+    .login-card p { color: var(--muted); font-size: 0.86rem; margin-bottom: 18px; }
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -39,7 +56,18 @@
       border-radius: 10px;
       margin-bottom: 18px;
     }
+    .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .brand { font-size: 1.15rem; font-weight: 700; }
+    .role-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
     .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input, select, button {
       background: var(--panel-2);
@@ -52,6 +80,7 @@
     button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: #4b5b78; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { background: var(--danger-bg); border-color: rgba(239, 68, 68, 0.4); color: var(--danger-text); }
     button.active-filter { border-color: var(--warn-text); color: var(--warn-text); background: var(--warn-bg); }
     button.small { padding: 5px 9px; font-size: 0.8rem; }
     .badge {
@@ -106,7 +135,7 @@
       border-radius: 8px;
       font-size: 0.88rem;
       display: none;
-      z-index: 50;
+      z-index: 60;
     }
     .toast.error { border-color: var(--danger-text); color: var(--danger-text); }
     .modal-backdrop {
@@ -122,11 +151,13 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 480px;
+      max-width: 540px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
     .modal-header {
       display: flex;
@@ -147,41 +178,100 @@
       font-size: 0.86rem;
     }
     .history-top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; }
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 7px;
+    }
+    .checkbox-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .checkbox-pill input { width: auto; padding: 0; }
+    .user-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">Material Tracker</div>
-    <div class="controls">
-      <input id="searchInput" type="text" placeholder="Search SKU or name..." />
-      <button id="lowStockBtn" type="button">Low Stock: <span id="lowStockCount">0</span></button>
-      <select id="siteSelect" title="Active Site"></select>
-      <button id="openSiteBtn" type="button">+ Site</button>
-      <button id="openAddBtn" class="primary" type="button">+ Add Material</button>
-      <button id="refreshBtn" type="button">Refresh</button>
+  <!-- Login View -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>Material Tracker Login</h1>
+      <p>Sign in with your Admin or Worker account.</p>
+      <form id="loginForm" class="form-grid">
+        <div>
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" required autocomplete="username" placeholder="admin" />
+        </div>
+        <div>
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="primary" style="margin-top: 4px;">Sign In</button>
+      </form>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-header">
-      <h2 id="inventoryHeading">Inventory</h2>
-      <span id="itemCount" class="badge">0 items</span>
+  <!-- Main App View -->
+  <div id="appView" class="hidden">
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="brand">Material Tracker</div>
+        <span id="roleBadge" class="role-tag">ADMIN</span>
+        <span id="userLabel" style="color: var(--muted); font-size: 0.86rem;"></span>
+      </div>
+      <div class="controls">
+        <input id="searchInput" type="text" placeholder="Search SKU or name..." />
+        <button id="lowStockBtn" type="button">Low Stock: <span id="lowStockCount">0</span></button>
+        <select id="siteSelect" title="Active Site"></select>
+        <button id="openSiteBtn" class="admin-only" type="button">+ Site</button>
+        <button id="openUsersBtn" class="admin-only" type="button">Users &amp; Sites</button>
+        <button id="openAddBtn" class="primary admin-only" type="button">+ Add Material</button>
+        <button id="refreshBtn" type="button">Refresh</button>
+        <button id="logoutBtn" type="button">Logout</button>
+      </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>SKU</th>
-          <th>Name</th>
-          <th>Quantity</th>
-          <th>Unit</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody id="materialsBody">
-        <tr><td colspan="6" class="empty">Loading materials...</td></tr>
-      </tbody>
-    </table>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 id="inventoryHeading">Inventory</h2>
+        <span id="itemCount" class="badge">0 items</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Name</th>
+            <th>Quantity</th>
+            <th>Unit</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="materialsBody">
+          <tr><td colspan="6" class="empty">Loading materials...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- Add Site Modal -->
@@ -255,356 +345,4 @@
         <h3 id="adjustTitle">Adjust Stock</h3>
         <button type="button" class="small" data-close="adjustModal">✕</button>
       </div>
-      <form id="adjustForm" class="form-grid">
-        <input id="adjustMaterialId" type="hidden" />
-        <div>
-          <label for="deltaInput">Delta (+ to add, - to remove) *</label>
-          <input id="deltaInput" type="number" step="any" required placeholder="e.g. 25 or -10" />
-        </div>
-        <div>
-          <label for="reasonInput">Reason / Transfer Note</label>
-          <input id="reasonInput" type="text" placeholder="e.g. Transfer to Site B or restock" />
-        </div>
-        <div class="modal-footer">
-          <button type="button" data-close="adjustModal">Cancel</button>
-          <button type="submit" class="primary">Apply Adjustment</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Movement History Modal -->
-  <div id="historyModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="historyTitle">Movement History</h3>
-        <button type="button" class="small" data-close="historyModal">✕</button>
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const searchInput = document.getElementById("searchInput");
-    const lowStockBtn = document.getElementById("lowStockBtn");
-    const lowStockCountEl = document.getElementById("lowStockCount");
-    const itemCountEl = document.getElementById("itemCount");
-    const materialsBody = document.getElementById("materialsBody");
-    const refreshBtn = document.getElementById("refreshBtn");
-    const openAddBtn = document.getElementById("openAddBtn");
-    const openSiteBtn = document.getElementById("openSiteBtn");
-    const siteSelect = document.getElementById("siteSelect");
-    const inventoryHeading = document.getElementById("inventoryHeading");
-    const siteForm = document.getElementById("siteForm");
-    const addForm = document.getElementById("addForm");
-    const adjustForm = document.getElementById("adjustForm");
-    const toastEl = document.getElementById("toast");
-
-    let lowStockOnly = false;
-    let activeSiteId = null;
-    let sitesCache = [];
-    let materialsCache = [];
-    let toastTimer = null;
-
-    function showToast(message, isError = false) {
-      toastEl.textContent = message;
-      toastEl.className = isError ? "toast error" : "toast";
-      toastEl.style.display = "block";
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 3000);
-    }
-
-    function openModal(id) {
-      document.getElementById(id).classList.add("open");
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-    }
-
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.addEventListener("click", () => closeModal(btn.dataset.close));
-    });
-
-    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
-      backdrop.addEventListener("click", e => {
-        if (e.target === backdrop) backdrop.classList.remove("open");
-      });
-    });
-
-    async function loadSites() {
-      const res = await fetch("/sites");
-      if (!res.ok) return;
-      sitesCache = await res.json();
-      const prev = activeSiteId;
-
-      siteSelect.innerHTML = `<option value="">All Sites</option>` + sitesCache.map(s =>
-        `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`
-      ).join("");
-
-      if (prev && sitesCache.some(s => String(s.id) === String(prev))) {
-        siteSelect.value = String(prev);
-      } else if (sitesCache.length > 0) {
-        siteSelect.value = String(sitesCache[0].id);
-        activeSiteId = sitesCache[0].id;
-      }
-      updateInventoryHeading();
-    }
-
-    function updateInventoryHeading() {
-      const site = sitesCache.find(s => String(s.id) === String(activeSiteId));
-      inventoryHeading.textContent = site ? `Inventory — ${site.name}` : "Inventory — All Sites";
-    }
-
-    async function loadLowStockCount() {
-      const params = new URLSearchParams();
-      if (activeSiteId) params.set("site_id", activeSiteId);
-      const url = "/materials/low-stock" + (params.toString() ? `?${params.toString()}` : "");
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const items = await res.json();
-      lowStockCountEl.textContent = items.length;
-    }
-
-    async function loadMaterials() {
-      const params = new URLSearchParams();
-      const q = searchInput.value.trim();
-      if (q) params.set("q", q);
-      if (activeSiteId) params.set("site_id", activeSiteId);
-      if (lowStockOnly) params.set("low_stock", "true");
-
-      const url = "/materials" + (params.toString() ? `?${params.toString()}` : "");
-      const res = await fetch(url);
-      if (!res.ok) {
-        materialsBody.innerHTML = `<tr><td colspan="6" class="empty">Failed to load materials (${res.status}).</td></tr>`;
-        return;
-      }
-
-      const items = await res.json();
-      materialsCache = items;
-      itemCountEl.textContent = `${items.length} items`;
-
-      if (!items.length) {
-        materialsBody.innerHTML = `<tr><td colspan="6" class="empty">No matching materials found. Click "+ Add Material" to add your first item.</td></tr>`;
-        return;
-      }
-
-      materialsBody.innerHTML = items.map(item => {
-        const isLow = Number(item.quantity) <= Number(item.min_quantity);
-        return `
-          <tr class="${isLow ? "low-stock" : ""}">
-            <td><strong>${escapeHtml(item.sku)}</strong></td>
-            <td>${escapeHtml(item.name)}</td>
-            <td>${item.quantity}</td>
-            <td>${escapeHtml(item.unit)}</td>
-            <td>
-              <span class="status-pill ${isLow ? "pill-low" : "pill-ok"}">
-                ${isLow ? `Low (min ${item.min_quantity})` : "OK"}
-              </span>
-            </td>
-            <td>
-              <div class="actions-cell">
-                <button type="button" class="small" onclick="quickAdjust(${item.id}, 1)">+1</button>
-                <button type="button" class="small" onclick="quickAdjust(${item.id}, -1)">-1</button>
-                <button type="button" class="small" onclick="openAdjustModal(${item.id})">Adjust</button>
-                <button type="button" class="small" onclick="openHistoryModal(${item.id})">History</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    async function quickAdjust(id, delta) {
-      const body = { delta, reason: `Quick ${delta > 0 ? "+" : ""}${delta}` };
-      if (activeSiteId) body.site_id = Number(activeSiteId);
-
-      const res = await fetch(`/materials/${id}/adjust`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Adjustment failed", true);
-        return;
-      }
-      await refreshAll();
-    }
-
-    function openAdjustModal(id) {
-      const item = materialsCache.find(m => m.id === id);
-      if (!item) return;
-      document.getElementById("adjustMaterialId").value = id;
-      document.getElementById("adjustTitle").textContent = `Adjust Stock — ${item.sku} (${item.name})`;
-      document.getElementById("deltaInput").value = "";
-      document.getElementById("reasonInput").value = "";
-      openModal("adjustModal");
-    }
-
-    adjustForm.addEventListener("submit", async e => {
-      e.preventDefault();
-      const id = Number(document.getElementById("adjustMaterialId").value);
-      const delta = Number(document.getElementById("deltaInput").value);
-      const reason = document.getElementById("reasonInput").value.trim() || null;
-
-      if (!delta) {
-        showToast("Delta cannot be 0", true);
-        return;
-      }
-
-      const body = { delta, reason };
-      if (activeSiteId) body.site_id = Number(activeSiteId);
-
-      const res = await fetch(`/materials/${id}/adjust`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Failed to adjust stock", true);
-        return;
-      }
-
-      closeModal("adjustModal");
-      showToast("Stock updated");
-      await refreshAll();
-    });
-
-    async function openHistoryModal(id) {
-      const item = materialsCache.find(m => m.id === id);
-      const listEl = document.getElementById("historyList");
-      document.getElementById("historyTitle").textContent = item
-        ? `History — ${item.sku} (${item.name})`
-        : `History — #${id}`;
-      listEl.innerHTML = `<div class="empty">Loading history...</div>`;
-      openModal("historyModal");
-
-      const res = await fetch(`/materials/${id}/movements`);
-      if (!res.ok) {
-        listEl.innerHTML = `<div class="empty">Failed to load movement history.</div>`;
-        return;
-      }
-
-      const rows = await res.json();
-      if (!rows.length) {
-        listEl.innerHTML = `<div class="empty">No stock movements recorded yet.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = rows.map(r => {
-        const sign = r.delta > 0 ? `+${r.delta}` : `${r.delta}`;
-        const dateStr = new Date(r.created_at).toLocaleString();
-        const siteObj = sitesCache.find(s => s.id === r.site_id);
-        const siteLabel = siteObj ? ` [${siteObj.code}]` : "";
-        return `
-          <div class="history-item">
-            <div class="history-top">
-              <span>${sign} ${escapeHtml(item ? item.unit : "")} → Balance: ${r.quantity_after}${escapeHtml(siteLabel)}</span>
-              <span>${escapeHtml(dateStr)}</span>
-            </div>
-            <div>${escapeHtml(r.reason || "No reason")}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    openSiteBtn.addEventListener("click", () => {
-      siteForm.reset();
-      openModal("siteModal");
-    });
-
-    siteForm.addEventListener("submit", async e => {
-      e.preventDefault();
-      const payload = {
-        name: document.getElementById("siteNameInput").value.trim(),
-        code: document.getElementById("siteCodeInput").value.trim(),
-      };
-      const res = await fetch("/sites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Could not create site", true);
-        return;
-      }
-      const created = await res.json();
-      activeSiteId = created.id;
-      closeModal("siteModal");
-      showToast("Site created");
-      await loadSites();
-      await refreshAll();
-    });
-
-    openAddBtn.addEventListener("click", () => {
-      addForm.reset();
-      openModal("addModal");
-    });
-
-    addForm.addEventListener("submit", async e => {
-      e.preventDefault();
-      const payload = {
-        sku: document.getElementById("skuInput").value.trim(),
-        name: document.getElementById("nameInput").value.trim(),
-        unit: document.getElementById("unitInput").value.trim(),
-        quantity: Number(document.getElementById("qtyInput").value || 0),
-        min_quantity: Number(document.getElementById("minQtyInput").value || 0),
-      };
-      if (activeSiteId) payload.site_id = Number(activeSiteId);
-
-      const res = await fetch("/materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Could not create material", true);
-        return;
-      }
-
-      closeModal("addModal");
-      showToast("Material added");
-      await refreshAll();
-    });
-
-    siteSelect.addEventListener("change", async () => {
-      activeSiteId = siteSelect.value ? Number(siteSelect.value) : null;
-      updateInventoryHeading();
-      await refreshAll();
-    });
-
-    function escapeHtml(str) {
-      return String(str)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
-    }
-
-    async function refreshAll() {
-      await Promise.all([loadLowStockCount(), loadMaterials()]);
-    }
-
-    searchInput.addEventListener("input", loadMaterials);
-    lowStockBtn.addEventListener("click", () => {
-      lowStockOnly = !lowStockOnly;
-      lowStockBtn.classList.toggle("active-filter", lowStockOnly);
-      loadMaterials();
-    });
-    refreshBtn.addEventListener("click", refreshAll);
-
-    (async () => {
-      await loadSites();
-      await refreshAll();
-    })();
-  </script>
-</body>
-</html>
+      <form id="adjust
