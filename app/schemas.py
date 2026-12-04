@@ -1,5 +1,38 @@
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=100)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+class UserCreate(BaseModel):
+    username: str = Field(..., min_length=2, max_length=100)
+    full_name: str = Field(..., min_length=1, max_length=150)
+    password: str = Field(..., min_length=4, max_length=200)
+    role: Literal["admin", "worker"] = "worker"
+    site_ids: list[int] = Field(default_factory=list)
+
+
+class UserSitesUpdate(BaseModel):
+    site_ids: list[int] = Field(default_factory=list)
+
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    full_name: str
+    role: str
+    is_active: bool
+    site_ids: list[int] = Field(default_factory=list)
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserResponse
 
 
 class SiteCreate(BaseModel):
