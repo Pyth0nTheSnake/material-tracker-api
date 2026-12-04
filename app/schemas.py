@@ -2,6 +2,16 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class SiteCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=150)
+    code: str = Field(..., min_length=1, max_length=50)
+
+
+class SiteResponse(SiteCreate):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
 class MaterialBase(BaseModel):
     sku: str = Field(..., min_length=1, max_length=100)
     name: str = Field(..., min_length=1, max_length=200)
@@ -9,6 +19,7 @@ class MaterialBase(BaseModel):
     min_quantity: float = Field(default=0.0, ge=0)
     unit: str = Field(..., min_length=1, max_length=50)
     location: str | None = Field(default=None, max_length=100)
+    site_id: int | None = None
 
 
 class MaterialCreate(MaterialBase):
@@ -27,11 +38,13 @@ class MaterialUpdate(BaseModel):
 class StockAdjustment(BaseModel):
     delta: float = Field(..., ne=0)
     reason: str | None = Field(default=None, max_length=200)
+    site_id: int | None = None
 
 
 class StockMovementResponse(BaseModel):
     id: int
     material_id: int
+    site_id: int | None
     delta: float
     quantity_after: float
     reason: str | None
@@ -39,6 +52,13 @@ class StockMovementResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class MaterialResponse(MaterialBase):
+class MaterialResponse(BaseModel):
     id: int
+    sku: str
+    name: str
+    quantity: float
+    reserved: float = 0.0
+    min_quantity: float
+    unit: str
+    location: str | None = None
     model_config = ConfigDict(from_attributes=True)
